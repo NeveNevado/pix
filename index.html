@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pagar com Pix</title>
+<style>
+  :root {
+    --bg: #eef3f1;
+    --card: #ffffff;
+    --ink: #12302b;
+    --muted: #5b726d;
+    --accent: #0f766e;
+    --accent-ink: #ffffff;
+    --line: #d5e1dd;
+    --ok: #166534;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1a18;
+      --card: #162623;
+      --ink: #e6f1ee;
+      --muted: #96aca6;
+      --accent: #2dd4bf;
+      --accent-ink: #062521;
+      --line: #28403b;
+      --ok: #86efac;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+  }
+  main {
+    width: 100%;
+    max-width: 380px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 28px 24px;
+    text-align: center;
+  }
+  h1 { margin: 0 0 4px; font-size: 1.5rem; letter-spacing: -0.01em; }
+  .quem { margin: 0 0 20px; color: var(--muted); }
+  .valor { margin: 0 0 16px; font-size: 1.75rem; font-weight: 700; }
+  .valor[hidden] { display: none; }
+  #qr {
+    display: inline-block;
+    padding: 14px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    min-height: 100px;
+  }
+  #qr img, #qr canvas { display: block; max-width: 100%; height: auto; }
+  .dica { margin: 14px 0 22px; color: var(--muted); font-size: 0.92rem; }
+  button {
+    width: 100%;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  button:active { transform: scale(0.99); }
+  #aviso { min-height: 1.5em; margin: 10px 0 0; color: var(--ok); font-weight: 600; }
+  details { margin-top: 14px; text-align: left; }
+  summary { cursor: pointer; color: var(--muted); font-size: 0.92rem; }
+  #codigo {
+    margin: 10px 0 0;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    word-break: break-all;
+    user-select: all;
+  }
+  .erro { color: #b91c1c; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pagar com Pix</h1>
+  <p class="quem" id="quem"></p>
+  <p class="valor" id="valor" hidden></p>
+
+  <div id="qr" aria-label="QR Code do Pix"></div>
+  <p class="dica">Aponte a câmera do app do seu banco para o QR Code, ou copie o código abaixo.</p>
+
+  <button id="copiar" type="button">Copiar código Pix</button>
+  <p id="aviso" role="status" aria-live="polite"></p>
+
+  <details>
+    <summary>Ver o código</summary>
+    <p id="codigo"></p>
+  </details>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+  // ====== EDITE SÓ ESTAS TRÊS LINHAS ======
+  var CODIGO_PIX = "00020126360014br.gov.bcb.pix0114+55359988835455204000053039865802BR5920PEDRO EZEQUIEL ALVES6006PASSOS62580520SAN2026113003542490850300017br.gov.bcb.brcode01051.0.06304A095";
+  var NOME = "Nome de quem recebe";   // aparece abaixo do título
+  var VALOR = "";                     // opcional, só para exibir. Ex.: "R$ 25,00". Deixe vazio se o valor é livre
+  // =========================================
+
+  var codigoEl = document.getElementById("codigo");
+  var avisoEl = document.getElementById("aviso");
+  var qrEl = document.getElementById("qr");
+
+  document.getElementById("quem").textContent = NOME;
+  if (VALOR) {
+    var v = document.getElementById("valor");
+    v.textContent = VALOR;
+    v.hidden = false;
+  }
+
+  var configurado = CODIGO_PIX.indexOf("00020") === 0;
+
+  if (!configurado) {
+    qrEl.style.display = "none";
+    codigoEl.textContent = "Cole o código Pix no lugar indicado do arquivo index.html.";
+    codigoEl.className = "erro";
+    document.querySelector("details").open = true;
+  } else {
+    codigoEl.textContent = CODIGO_PIX;
+    try {
+      new QRCode(qrEl, {
+        text: CODIGO_PIX,
+        width: 240,
+        height: 240,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    } catch (e) {
+      qrEl.style.display = "none";
+    }
+  }
+
+  function mostrar(msg) {
+    avisoEl.textContent = msg;
+    setTimeout(function () { avisoEl.textContent = ""; }, 3000);
+  }
+
+  function copiarAntigo() {
+    var area = document.createElement("textarea");
+    area.value = CODIGO_PIX;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(area);
+    mostrar(ok ? "Código copiado. Cole no app do seu banco." : "Não deu para copiar. Abra “Ver o código” e copie manualmente.");
+  }
+
+  document.getElementById("copiar").addEventListener("click", function () {
+    if (!configurado) { mostrar("Falta colocar o código Pix na página."); return; }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(CODIGO_PIX).then(
+        function () { mostrar("Código copiado. Cole no app do seu banco."); },
+        copiarAntigo
+      );
+    } else {
+      copiarAntigo();
+    }
+  });
+</script>
+</body>
+</html>
